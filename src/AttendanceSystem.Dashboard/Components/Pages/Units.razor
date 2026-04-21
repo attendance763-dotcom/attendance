@@ -1,0 +1,145 @@
+@page "/units"
+@rendermode InteractiveServer
+@inject ApiClient Api
+
+<PageTitle>Units</PageTitle>
+
+<h3 class="mb-4">Units</h3>
+
+<button class="btn btn-primary mb-3" @onclick="ShowAdd">+ Add Unit</button>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Semester</th>
+                <th>Lecturer</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in _units)
+            {
+                <tr>
+                    <td>@u.Code</td>
+                    <td>@u.Name</td>
+                    <td>@u.Semester</td>
+                    <td>@u.LecturerName</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEdit(u)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(u.Id!)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_showForm)
+{
+    <div class="modal d-block" tabindex="-1" style="background:rgba(0,0,0,0.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(_editing ? "Edit" : "Add") Unit</h5>
+                    <button type="button" class="btn-close" @onclick="CloseForm"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Code</label>
+                        <input class="form-control" @bind="_form.Code" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input class="form-control" @bind="_form.Name" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Semester</label>
+                        <input class="form-control" @bind="_form.Semester" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Year</label>
+                        <input type="number" class="form-control" @bind="_form.Year" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Lecturer Name</label>
+                        <input class="form-control" @bind="_form.LecturerName" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
+                    <button class="btn btn-primary" @onclick="Save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Unit> _units = new();
+    private bool _loading = true, _showForm, _editing;
+    private Unit _form = new();
+    private string? _editId;
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        try { _units = await Api.GetUnitsAsync() ?? new(); } catch { }
+        _loading = false;
+    }
+
+    private void ShowAdd()
+    {
+        _form = new Unit();
+        _editing = false;
+        _editId = null;
+        _showForm = true;
+    }
+
+    private void ShowEdit(Unit u)
+    {
+        _form = new Unit
+        {
+            Code = u.Code,
+            Name = u.Name,
+            Semester = u.Semester,
+            Year = u.Year,
+            LecturerName = u.LecturerName
+        };
+        _editId = u.Id;
+        _editing = true;
+        _showForm = true;
+    }
+
+    private void CloseForm() => _showForm = false;
+
+    private async Task Save()
+    {
+        if (_editing && _editId != null)
+        {
+            _form.Id = _editId;
+            await Api.UpdateUnitAsync(_editId, _form);
+        }
+        else
+        {
+            await Api.CreateUnitAsync(_form);
+        }
+        _showForm = false;
+        await LoadData();
+    }
+
+    private async Task Delete(string id)
+    {
+        await Api.DeleteUnitAsync(id);
+        await LoadData();
+    }
+}

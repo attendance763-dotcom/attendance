@@ -1,0 +1,122 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject AttendanceSystem.Dashboard.Services.AuthState AuthState
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard</PageTitle>
+
+@if (!AuthState.IsAuthenticated || AuthState.Role != "Admin")
+{
+    <div class="d-flex min-vh-100 align-items-center justify-content-center">
+        <div class="text-center">
+            <h3 class="mb-3">Redirecting to login…</h3>
+            <p class="text-muted">Please sign in to access the attendance dashboard.</p>
+        </div>
+    </div>
+}
+else
+{
+    <h3 class="mb-4">Attendance System Dashboard</h3>
+
+    @if (_loading)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Students</h5>
+                        <p class="card-text display-6">@_studentCount</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Units</h5>
+                        <p class="card-text display-6">@_unitCount</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-info mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Rooms</h5>
+                        <p class="card-text display-6">@_roomCount</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Sessions</h5>
+                        <p class="card-text display-6">@_sessionCount</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Inject]
+    private ApiClient? Api { get; set; }
+
+    private bool _loading = true;
+    private int _studentCount, _unitCount, _roomCount, _sessionCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Console.WriteLine("Home OnInitializedAsync - START");
+            
+            if (!AuthState.IsAuthenticated || AuthState.Role != "Admin")
+            {
+                Console.WriteLine("Home - Not authenticated, redirecting to login");
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            if (Api == null)
+            {
+                Console.WriteLine("Home - ApiClient is null, skipping data load");
+                _loading = false;
+                return;
+            }
+
+            try
+            {
+                Console.WriteLine("Home - Fetching data from API");
+                var students = await Api.GetStudentsAsync();
+                var units = await Api.GetUnitsAsync();
+                var rooms = await Api.GetRoomsAsync();
+                var sessions = await Api.GetSessionsAsync();
+
+                _studentCount = students?.Count ?? 0;
+                _unitCount = units?.Count ?? 0;
+                _roomCount = rooms?.Count ?? 0;
+                _sessionCount = sessions?.Count ?? 0;
+                
+                Console.WriteLine("Home - Data loaded successfully");
+            }
+            catch (HttpRequestException httpEx)
+            {
+                Console.WriteLine($"Home - HTTP Error: {httpEx.Message}");
+                // API call failed, but don't crash the circuit
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Home.razor OnInitializedAsync error: {ex.Message}");
+            Console.WriteLine($"Home.razor error stack: {ex.StackTrace}");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

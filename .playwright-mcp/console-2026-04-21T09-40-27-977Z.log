@@ -1,0 +1,21 @@
+[  811923ms] [INFO] [2026-04-21T09:53:59.898Z] Information: Normalizing '_blazor' to 'http://localhost:5400/_blazor'. @ http://localhost:5400/_framework/blazor.web.js:0
+[  812330ms] [INFO] [2026-04-21T09:54:00.307Z] Information: WebSocket connected to ws://localhost:5400/_blazor?id=5_o4iZBo_BtgeFFDPypMJQ. @ http://localhost:5400/_framework/blazor.web.js:0
+[  812396ms] [ERROR] [2026-04-21T09:54:00.370Z] Error: Connection disconnected with error 'Error: Server returned an error on close: Connection closed with an error.'. @ http://localhost:5400/_framework/blazor.web.js:0
+[  812410ms] Error: Server returned an error on close: Connection closed with an error.
+    at vn._processIncomingData (http://localhost:5400/_framework/blazor.web.js:1:63616)
+    at connection.onreceive (http://localhost:5400/_framework/blazor.web.js:1:56781)
+    at i.onmessage (http://localhost:5400/_framework/blazor.web.js:1:80729)
+[  825096ms] [INFO] [2026-04-21T09:54:13.072Z] Information: Normalizing '_blazor' to 'http://localhost:5400/_blazor'. @ http://localhost:5400/_framework/blazor.web.js:0
+[  825135ms] [INFO] [2026-04-21T09:54:13.112Z] Information: WebSocket connected to ws://localhost:5400/_blazor?id=rLQLqTEcl38bLxfYgw_jeA. @ http://localhost:5400/_framework/blazor.web.js:0
+[  825164ms] [ERROR] [2026-04-21T09:54:13.140Z] Error: Connection disconnected with error 'Error: Server returned an error on close: Connection closed with an error.'. @ http://localhost:5400/_framework/blazor.web.js:0
+[  825166ms] Error: Server returned an error on close: Connection closed with an error.
+    at vn._processIncomingData (http://localhost:5400/_framework/blazor.web.js:1:63616)
+    at connection.onreceive (http://localhost:5400/_framework/blazor.web.js:1:56781)
+    at i.onmessage (http://localhost:5400/_framework/blazor.web.js:1:80729)
+[  855913ms] [INFO] [2026-04-21T09:54:43.889Z] Information: Normalizing '_blazor' to 'http://localhost:5400/_blazor'. @ http://localhost:5400/_framework/blazor.web.js:0
+[  856080ms] [INFO] [2026-04-21T09:54:44.056Z] Information: WebSocket connected to ws://localhost:5400/_blazor?id=aAsE5tocI2v5cJDJr8y10g. @ http://localhost:5400/_framework/blazor.web.js:0
+[  856188ms] [ERROR] [2026-04-21T09:54:44.164Z] Error: Connection disconnected with error 'Error: Server returned an error on close: Connection closed with an error.'. @ http://localhost:5400/_framework/blazor.web.js:0
+[  856215ms] Error: Server returned an error on close: Connection closed with an error.
+    at vn._processIncomingData (http://localhost:5400/_framework/blazor.web.js:1:63616)
+    at connection.onreceive (http://localhost:5400/_framework/blazor.web.js:1:56781)
+    at i.onmessage (http://localhost:5400/_framework/blazor.web.js:1:80729)

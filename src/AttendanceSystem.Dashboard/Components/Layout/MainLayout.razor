@@ -1,0 +1,119 @@
+﻿@inherits LayoutComponentBase
+@inject AttendanceSystem.Dashboard.Services.AuthState AuthState
+@inject NavigationManager Navigation
+
+@if (IsPublicPage || isInitializing)
+{
+    <article class="content px-4">
+        @Body
+    </article>
+}
+else if (!AuthState.IsAuthenticated || AuthState.Role != "Admin")
+{
+    <div class="d-flex min-vh-100 align-items-center justify-content-center px-3">
+        <div class="card shadow-sm border-0 login-redirect-card">
+            <div class="card-body p-5 text-center">
+                <h1 class="h3 mb-3">Welcome to Attendance Dashboard</h1>
+                <p class="text-secondary mb-4">You need to sign in before accessing the admin dashboard.</p>
+                <a class="btn btn-primary btn-lg" href="/login">Go to Login</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="page">
+        <div class="sidebar">
+            <NavMenu />
+        </div>
+
+        <main>
+            <div class="top-row px-4">
+                <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            </div>
+
+            <article class="content px-4">
+                @Body
+            </article>
+        </main>
+    </div>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+}
+
+@code {
+    private bool isInitializing = true;
+
+    private bool IsPublicPage
+    {
+        get
+        {
+            var relativePath = GetRelativePath();
+            return relativePath.Equals("login", StringComparison.OrdinalIgnoreCase)
+                || relativePath.Equals("Error", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private string GetRelativePath()
+    {
+        try
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri);
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return string.Empty;
+            }
+
+            var cleanPath = path.Split('?')[0].TrimEnd('/');
+            return cleanPath;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"GetRelativePath Error: {ex.Message}");
+            return string.Empty;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            base.OnInitialized();
+            Console.WriteLine("MainLayout initialized");
+            isInitializing = false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"MainLayout OnInitialized Error: {ex.Message}");
+            isInitializing = false;
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        try
+        {
+            if (firstRender && !IsPublicPage && (!AuthState.IsAuthenticated || AuthState.Role != "Admin"))
+            {
+                Console.WriteLine("Redirecting to login from MainLayout");
+                try
+                {
+                    Navigation.NavigateTo("/login");
+                }
+                catch (Exception navEx)
+                {
+                    Console.WriteLine($"Navigation Error: {navEx.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"MainLayout OnAfterRender Error: {ex.Message}");
+            Console.WriteLine($"MainLayout OnAfterRender Stack: {ex.StackTrace}");
+        }
+    }
+}

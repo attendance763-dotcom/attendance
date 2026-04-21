@@ -1,0 +1,133 @@
+@page "/rooms"
+@rendermode InteractiveServer
+@inject ApiClient Api
+
+<PageTitle>Rooms</PageTitle>
+
+<h3 class="mb-4">Rooms</h3>
+
+<button class="btn btn-primary mb-3" @onclick="ShowAdd">+ Add Room</button>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Building</th>
+                <th>Reader Key</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in _rooms)
+            {
+                <tr>
+                    <td>@r.Name</td>
+                    <td>@r.Building</td>
+                    <td><code>@r.ReaderKey</code></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEdit(r)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(r.Id!)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_showForm)
+{
+    <div class="modal d-block" tabindex="-1" style="background:rgba(0,0,0,0.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(_editing ? "Edit" : "Add") Room</h5>
+                    <button type="button" class="btn-close" @onclick="CloseForm"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input class="form-control" @bind="_form.Name" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Building</label>
+                        <input class="form-control" @bind="_form.Building" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reader Key</label>
+                        <input class="form-control" @bind="_form.ReaderKey" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
+                    <button class="btn btn-primary" @onclick="Save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Room> _rooms = new();
+    private bool _loading = true, _showForm, _editing;
+    private Room _form = new();
+    private string? _editId;
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        try { _rooms = await Api.GetRoomsAsync() ?? new(); } catch { }
+        _loading = false;
+    }
+
+    private void ShowAdd()
+    {
+        _form = new Room();
+        _editing = false;
+        _editId = null;
+        _showForm = true;
+    }
+
+    private void ShowEdit(Room r)
+    {
+        _form = new Room
+        {
+            Name = r.Name,
+            Building = r.Building,
+            ReaderKey = r.ReaderKey
+        };
+        _editId = r.Id;
+        _editing = true;
+        _showForm = true;
+    }
+
+    private void CloseForm() => _showForm = false;
+
+    private async Task Save()
+    {
+        if (_editing && _editId != null)
+        {
+            _form.Id = _editId;
+            await Api.UpdateRoomAsync(_editId, _form);
+        }
+        else
+        {
+            await Api.CreateRoomAsync(_form);
+        }
+        _showForm = false;
+        await LoadData();
+    }
+
+    private async Task Delete(string id)
+    {
+        await Api.DeleteRoomAsync(id);
+        await LoadData();
+    }
+}

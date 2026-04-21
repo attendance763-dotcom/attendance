@@ -1,0 +1,115 @@
+@page "/live"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.SignalR.Client
+@inject IConfiguration Config
+
+<PageTitle>Live Attendance</PageTitle>
+
+<h3 class="mb-4">Live Attendance Feed</h3>
+
+<div class="mb-3">
+    <span class="badge @(_connected ? "bg-success" : "bg-danger")">
+        @(_connected ? "Connected" : "Disconnected")
+    </span>
+    @if (!_connected)
+    {
+        <button class="btn btn-sm btn-outline-primary ms-2" @onclick="Connect">Reconnect</button>
+    }
+</div>
+
+@if (_scans.Count == 0)
+{
+    <div class="alert alert-info">No scans received yet. Waiting for card taps...</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Student</th>
+                <th>Card UID</th>
+                <th>Status</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var scan in _scans)
+            {
+                var badgeClass = scan.Status switch
+                {
+                    "OnTime" => "bg-success",
+                    "Late" => "bg-warning text-dark",
+                    _ => "bg-secondary"
+                };
+                <tr>
+                    <td>@scan.Time.ToString("HH:mm:ss")</td>
+                    <td>@scan.StudentName</td>
+                    <td><code>@scan.CardUid</code></td>
+                    <td><span class="badge @badgeClass">@scan.Status</span></td>
+                    <td>@scan.Message</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private Microsoft.AspNetCore.SignalR.Client.HubConnection? _hub;
+    private bool _connected;
+    private readonly List<LiveScan> _scans = new();
+
+    protected override async Task OnInitializedAsync() => await Connect();
+
+    private async Task Connect()
+    {
+        try
+        {
+            var baseUrl = Config["ApiBaseUrl"] ?? "https://localhost:5001";
+            _hub = new Microsoft.AspNetCore.SignalR.Client.HubConnectionBuilder()
+                .WithUrl($"{baseUrl}/hubs/attendance")
+                .WithAutomaticReconnect()
+                .Build();
+
+            _hub.On<string, string, string, string>("ScanProcessed", (studentName, cardUid, status, message) =>
+            {
+                _scans.Insert(0, new LiveScan
+                {
+                    Time = DateTime.Now,
+                    StudentName = studentName,
+                    CardUid = cardUid,
+                    Status = status,
+                    Message = message
+                });
+
+                if (_scans.Count > 100) _scans.RemoveAt(_scans.Count - 1);
+                InvokeAsync(StateHasChanged);
+            });
+
+            _hub.Closed += _ => { _connected = false; InvokeAsync(StateHasChanged); return Task.CompletedTask; };
+            _hub.Reconnected += _ => { _connected = true; InvokeAsync(StateHasChanged); return Task.CompletedTask; };
+
+            await _hub.StartAsync();
+            _connected = true;
+        }
+        catch
+        {
+            _connected = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_hub is not null) await _hub.DisposeAsync();
+    }
+
+    private class LiveScan
+    {
+        public DateTime Time { get; set; }
+        public string StudentName { get; set; } = "";
+        public string CardUid { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string Message { get; set; } = "";
+    }
+}

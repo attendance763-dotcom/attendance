@@ -1,0 +1,138 @@
+@page "/users"
+@rendermode InteractiveServer
+@inject ApiClient Api
+
+<PageTitle>Users</PageTitle>
+
+<h3 class="mb-4">Users</h3>
+
+<button class="btn btn-primary mb-3" @onclick="ShowAdd">+ Add User</button>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in _users)
+            {
+                <tr>
+                    <td>@u.Username</td>
+                    <td>@u.Email</td>
+                    <td>@u.Role</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEdit(u)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(u.Id!)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_showForm)
+{
+    <div class="modal d-block" tabindex="-1" style="background:rgba(0,0,0,0.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(_editing ? "Edit" : "Add") User</h5>
+                    <button type="button" class="btn-close" @onclick="CloseForm"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input class="form-control" @bind="_form.Username" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input class="form-control" @bind="_form.Email" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input class="form-control" type="password" @bind="_form.PasswordHash" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <input class="form-control" @bind="_form.Role" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
+                    <button class="btn btn-primary" @onclick="Save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<User> _users = new();
+    private bool _loading = true, _showForm, _editing;
+    private User _form = new();
+    private string? _editId;
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        try { _users = await Api.GetUsersAsync() ?? new(); } catch { }
+        _loading = false;
+    }
+
+    private void ShowAdd()
+    {
+        _form = new User();
+        _editing = false;
+        _editId = null;
+        _showForm = true;
+    }
+
+    private void ShowEdit(User u)
+    {
+        _form = new User
+        {
+            Username = u.Username,
+            Email = u.Email,
+            PasswordHash = u.PasswordHash,
+            Role = u.Role
+        };
+        _editId = u.Id;
+        _editing = true;
+        _showForm = true;
+    }
+
+    private void CloseForm() => _showForm = false;
+
+    private async Task Save()
+    {
+        if (_editing && _editId != null)
+        {
+            _form.Id = _editId;
+            await Api.UpdateUserAsync(_editId, _form);
+        }
+        else
+        {
+            await Api.CreateUserAsync(_form);
+        }
+        _showForm = false;
+        await LoadData();
+    }
+
+    private async Task Delete(string id)
+    {
+        await Api.DeleteUserAsync(id);
+        await LoadData();
+    }
+}

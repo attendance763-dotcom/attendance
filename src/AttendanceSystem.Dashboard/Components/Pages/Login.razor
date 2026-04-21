@@ -1,0 +1,140 @@
+@page "/login"
+@using AttendanceSystem.Dashboard.Models
+@inject AttendanceSystem.Dashboard.Services.AuthService AuthService
+@inject AttendanceSystem.Dashboard.Services.AuthState AuthState
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Login</PageTitle>
+
+<section class="login-page d-flex align-items-center min-vh-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-xl-5 col-lg-6 col-md-8">
+                <div class="card shadow-lg rounded-4 login-card">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-4">
+                            <div class="login-brand">Attendance Dashboard</div>
+                            <p class="text-secondary mb-0">Sign in to manage users, sessions, rooms, and reports.</p>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(ErrorMessage))
+                        {
+                            <div class="alert alert-danger">@ErrorMessage</div>
+                        }
+
+                        <form name="LoginForm" @onsubmit="HandleLogin">
+                            <div class="mb-3">
+                                <label class="form-label" for="username">Username</label>
+                                <input id="username" type="text" class="form-control form-control-lg" @bind="Username" placeholder="Enter your username" autocomplete="username" />
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label" for="password">Password</label>
+                                <input id="password" type="password" class="form-control form-control-lg" @bind="Password" placeholder="Enter your password" autocomplete="current-password" />
+                            </div>
+
+                            <button class="btn btn-primary btn-lg w-100" type="submit">Sign In</button>
+                        </form>
+
+                        <div class="mt-4 text-center text-muted">
+                            <small>Need help? Contact your system administrator.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private string Username = string.Empty;
+    private string Password = string.Empty;
+    private string? ErrorMessage;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            base.OnInitialized();
+            Console.WriteLine("Login component initialized");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Login OnInitialized Error: {ex.Message}");
+            ErrorMessage = $"Initialization error: {ex.Message}";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await base.OnInitializedAsync();
+            Console.WriteLine("Login component async initialization complete");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Login OnInitializedAsync Error: {ex.Message}");
+            ErrorMessage = $"Async initialization error: {ex.Message}";
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        ErrorMessage = null;
+        try
+        {
+            Console.WriteLine($"HandleLogin - START - Username: {Username}, Password length: {Password?.Length ?? 0}");
+            
+            if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password))
+            {
+                ErrorMessage = "Username and password are required.";
+                Console.WriteLine("HandleLogin - Empty credentials");
+                StateHasChanged();
+                return;
+            }
+            
+            var loginRequest = new LoginRequest 
+            { 
+                Username = Username, 
+                Password = Password 
+            };
+            
+            Console.WriteLine($"HandleLogin - Calling AuthService.LoginAsync");
+            var result = await AuthService.LoginAsync(loginRequest, AuthState);
+            Console.WriteLine($"HandleLogin - LoginAsync returned: {(result == null ? "null" : "success")}, Role: {result?.Role}");
+            
+            if (result is null)
+            {
+                ErrorMessage = "Login failed. Invalid username or password, or the API is unavailable.";
+                Console.WriteLine("HandleLogin - Login returned null");
+                // Clear password field for security but keep username for user convenience
+                Password = string.Empty;
+                StateHasChanged();
+                return;
+            }
+            
+            if (result.Role != "Admin")
+            {
+                ErrorMessage = $"Access denied. Your role is '{result.Role}', but Admin access is required.";
+                Console.WriteLine($"HandleLogin - Access denied for role: {result.Role}");
+                Password = string.Empty;
+                StateHasChanged();
+                return;
+            }
+            
+            Console.WriteLine("HandleLogin - Login successful, navigating to /");
+            Navigation.NavigateTo("/", true);
+            Console.WriteLine("HandleLogin - Navigation called");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Login Error: {ex.Message}");
+            Console.WriteLine($"Login Error Stack: {ex.StackTrace}");
+            ErrorMessage = $"Login error: {ex.Message}";
+            Password = string.Empty;
+            StateHasChanged();
+        }
+    }
+}

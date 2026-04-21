@@ -1,0 +1,185 @@
+@page "/sessions"
+@rendermode InteractiveServer
+@inject ApiClient Api
+
+<PageTitle>Sessions</PageTitle>
+
+<h3 class="mb-4">Sessions</h3>
+
+<button class="btn btn-primary mb-3" @onclick="ShowAdd">+ Add Session</button>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Unit</th>
+                <th>Room</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Late Threshold</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in _sessions)
+            {
+                var unitName = _units.FirstOrDefault(u => u.Id == s.UnitId)?.Name ?? s.UnitId;
+                var roomName = _rooms.FirstOrDefault(r => r.Id == s.RoomId)?.Name ?? s.RoomId;
+                <tr>
+                    <td>@unitName</td>
+                    <td>@roomName</td>
+                    <td>@s.StartTime.ToString("g")</td>
+                    <td>@s.EndTime.ToString("g")</td>
+                    <td>@s.LateThresholdMinutes min</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEdit(s)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(s.Id!)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_showForm)
+{
+    <div class="modal d-block" tabindex="-1" style="background:rgba(0,0,0,0.5)">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(_editing ? "Edit" : "Add") Session</h5>
+                    <button type="button" class="btn-close" @onclick="CloseForm"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Unit</label>
+                        <select class="form-select" @bind="_formUnitId" required>
+                            <option value="">-- Select Unit --</option>
+                            @foreach (var u in _units)
+                            {
+                                <option value="@u.Id">@u.Code - @u.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Room</label>
+                        <select class="form-select" @bind="_formRoomId" required>
+                            <option value="">-- Select Room --</option>
+                            @foreach (var r in _rooms)
+                            {
+                                <option value="@r.Id">@r.Name (@r.Building)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Start Time</label>
+                        <input type="datetime-local" class="form-control" @bind="_formStart" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">End Time</label>
+                        <input type="datetime-local" class="form-control" @bind="_formEnd" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Late Threshold (minutes)</label>
+                        <input type="number" class="form-control" @bind="_formLateThreshold" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
+                    <button class="btn btn-primary" @onclick="Save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Session> _sessions = new();
+    private List<Unit> _units = new();
+    private List<Room> _rooms = new();
+    private bool _loading = true, _showForm, _editing;
+    private string? _editId;
+
+    private string _formUnitId = "";
+    private string _formRoomId = "";
+    private DateTime _formStart = DateTime.Now;
+    private DateTime _formEnd = DateTime.Now.AddHours(1);
+    private int _formLateThreshold = 15;
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        try
+        {
+            _sessions = await Api.GetSessionsAsync() ?? new();
+            _units = await Api.GetUnitsAsync() ?? new();
+            _rooms = await Api.GetRoomsAsync() ?? new();
+        }
+        catch { }
+        _loading = false;
+    }
+
+    private void ShowAdd()
+    {
+        _formUnitId = "";
+        _formRoomId = "";
+        _formStart = DateTime.Now;
+        _formEnd = DateTime.Now.AddHours(1);
+        _formLateThreshold = 15;
+        _editing = false;
+        _editId = null;
+        _showForm = true;
+    }
+
+    private void ShowEdit(Session s)
+    {
+        _formUnitId = s.UnitId ?? "";
+        _formRoomId = s.RoomId ?? "";
+        _formStart = s.StartTime;
+        _formEnd = s.EndTime;
+        _formLateThreshold = s.LateThresholdMinutes;
+        _editId = s.Id;
+        _editing = true;
+        _showForm = true;
+    }
+
+    private void CloseForm() => _showForm = false;
+
+    private async Task Save()
+    {
+        var session = new Session
+        {
+            UnitId = _formUnitId,
+            RoomId = _formRoomId,
+            Date = _formStart.Date,
+            StartTime = _formStart,
+            EndTime = _formEnd,
+            LateThresholdMinutes = _formLateThreshold
+        };
+
+        if (_editing && _editId != null)
+        {
+            session.Id = _editId;
+            await Api.UpdateSessionAsync(_editId, session);
+        }
+        else
+        {
+            await Api.CreateSessionAsync(session);
+        }
+        _showForm = false;
+        await LoadData();
+    }
+
+    private async Task Delete(string id)
+    {
+        await Api.DeleteSessionAsync(id);
+        await LoadData();
+    }
+}
